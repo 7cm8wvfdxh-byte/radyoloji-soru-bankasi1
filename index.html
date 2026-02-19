@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Türk Radyoloji Derneği Yeterlilik Sınavı İnteraktif Soru Bankası - Tüm modüllerden sorular, açıklamalı cevaplar ve ilerleme takibi">
+    <title>Radyoloji Yeterlilik Sınavı Soru Bankası</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- ===== HEADER ===== -->
+    <header id="app-header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="logo-icon">🩻</div>
+                <div class="logo-text">
+                    <h1>Radyoloji Soru Bankası</h1>
+                    <p class="subtitle">TRD Yeterlilik Sınavı Hazırlık</p>
+                </div>
+            </div>
+            <div class="header-stats" id="header-stats">
+                <div class="stat-pill">
+                    <span class="stat-icon">📊</span>
+                    <span class="stat-label">Çözülen</span>
+                    <span class="stat-value" id="total-solved">0</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="stat-icon">✅</span>
+                    <span class="stat-label">Başarı</span>
+                    <span class="stat-value" id="success-rate">0%</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main id="app-main">
+
+        <!-- HOME SCREEN -->
+        <section id="home-screen" class="screen active">
+            <div class="hero-section">
+                <h2 class="hero-title">Sınava Hazır mısın? 🎯</h2>
+                <p class="hero-subtitle">10 farklı modülden sorularla kendini test et</p>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <button class="action-btn primary-action" id="btn-random-quiz" onclick="startQuiz('all')">
+                    <div class="action-icon">🎲</div>
+                    <div class="action-text">
+                        <span class="action-title">Karışık Quiz</span>
+                        <span class="action-desc">Tüm modüllerden rastgele 20 soru</span>
+                    </div>
+                    <div class="action-arrow">→</div>
+                </button>
+                <button class="action-btn exam-action" onclick="startExam()">
+                    <div class="action-icon">⏱️</div>
+                    <div class="action-text">
+                        <span class="action-title">Sınav Simülasyonu</span>
+                        <span class="action-desc">40 soru · 60 dakika · Gerçek sınav formatı</span>
+                    </div>
+                    <div class="action-arrow">→</div>
+                </button>
+                <button class="action-btn secondary-action" id="btn-wrong-review" onclick="startQuiz('wrong')">
+                    <div class="action-icon">🔄</div>
+                    <div class="action-text">
+                        <span class="action-title">Yanlışları Tekrar Et</span>
+                        <span class="action-desc">Yanlış cevapladığın soruları çöz</span>
+                    </div>
+                    <div class="action-arrow">→</div>
+                </button>
+            </div>
+
+            <!-- Difficulty Filter -->
+            <h3 class="section-title">Zorluk Seviyesine Göre</h3>
+            <div class="filter-row" id="difficulty-filters">
+                <button class="filter-btn filter-kolay active" data-difficulty="all"
+                    onclick="setDifficultyFilter('all')">
+                    <span>📋</span> Tümü
+                </button>
+                <button class="filter-btn filter-kolay" data-difficulty="kolay" onclick="setDifficultyFilter('kolay')">
+                    <span>🟢</span> Kolay
+                </button>
+                <button class="filter-btn filter-orta" data-difficulty="orta" onclick="setDifficultyFilter('orta')">
+                    <span>🟡</span> Orta
+                </button>
+                <button class="filter-btn filter-zor" data-difficulty="zor" onclick="setDifficultyFilter('zor')">
+                    <span>🔴</span> Zor
+                </button>
+            </div>
+
+            <!-- Year Filter -->
+            <h3 class="section-title">Uzmanlık Yılına Göre Çalış</h3>
+            <div class="year-grid" id="year-grid">
+                <button class="year-card" onclick="startQuiz('year', 1)">
+                    <div class="year-number">1</div>
+                    <div class="year-label">1. Yıl</div>
+                    <div class="year-desc">Temel fizik, anatomi, normal varyantlar</div>
+                    <div class="year-count" id="year-1-count">0 soru</div>
+                </button>
+                <button class="year-card" onclick="startQuiz('year', 2)">
+                    <div class="year-number">2</div>
+                    <div class="year-label">2. Yıl</div>
+                    <div class="year-desc">Organ bazlı temeller, sık patolojiler</div>
+                    <div class="year-count" id="year-2-count">0 soru</div>
+                </button>
+                <button class="year-card" onclick="startQuiz('year', 3)">
+                    <div class="year-number">3</div>
+                    <div class="year-label">3. Yıl</div>
+                    <div class="year-desc">Ayırıcı tanı, evreleme, girişimsel</div>
+                    <div class="year-count" id="year-3-count">0 soru</div>
+                </button>
+                <button class="year-card" onclick="startQuiz('year', 4)">
+                    <div class="year-number">4</div>
+                    <div class="year-label">4. Yıl</div>
+                    <div class="year-desc">Subspesiyalite, kılavuzlar, board-level</div>
+                    <div class="year-count" id="year-4-count">0 soru</div>
+                </button>
+            </div>
+
+            <!-- Module Grid -->
+            <h3 class="section-title">Modüle Göre Çalış</h3>
+            <div class="module-grid" id="module-grid">
+                <!-- Dynamically populated -->
+            </div>
+
+            <!-- Overall Progress -->
+            <div class="progress-card" id="overall-progress">
+                <h3 class="section-title">Genel İlerleme</h3>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="overall-progress-bar" style="width: 0%"></div>
+                </div>
+                <div class="progress-details" id="progress-details">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+        </section>
+
+        <!-- QUIZ SCREEN -->
+        <section id="quiz-screen" class="screen">
+            <div class="quiz-header">
+                <button class="back-btn" id="btn-quit-quiz" onclick="quitQuiz()">
+                    <span>✕</span> Çık
+                </button>
+                <div class="quiz-progress-info">
+                    <span id="quiz-category-label" class="category-badge">Karışık</span>
+                    <span id="quiz-counter" class="quiz-counter">1 / 20</span>
+                </div>
+                <div class="quiz-score-live">
+                    <span id="live-correct" class="live-stat correct">0 ✓</span>
+                    <span id="live-wrong" class="live-stat wrong">0 ✗</span>
+                </div>
+            </div>
+
+            <div class="quiz-progress-bar-wrap">
+                <div class="quiz-progress-bar" id="quiz-progress-bar" style="width: 0%"></div>
+            </div>
+
+            <div class="question-card" id="question-card">
+                <div class="question-category-tag" id="question-category-tag">Nöroradyoloji</div>
+                <p class="question-text" id="question-text">Soru yükleniyor...</p>
+                <div class="options-list" id="options-list">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+
+            <!-- Explanation Card (shown after answering) -->
+            <div class="explanation-card hidden" id="explanation-card">
+                <div class="explanation-header" id="explanation-header">
+                    <span class="explanation-icon" id="explanation-icon">✅</span>
+                    <span class="explanation-title" id="explanation-title">Doğru!</span>
+                </div>
+                <p class="explanation-text" id="explanation-text"></p>
+                <button class="next-btn" id="btn-next" onclick="nextQuestion()">
+                    Sonraki Soru →
+                </button>
+            </div>
+        </section>
+
+        <!-- RESULT SCREEN -->
+        <section id="result-screen" class="screen">
+            <div class="result-card">
+                <div class="result-emoji" id="result-emoji">🎉</div>
+                <h2 class="result-title" id="result-title">Quiz Tamamlandı!</h2>
+                <div class="result-score-circle">
+                    <svg viewBox="0 0 120 120" class="score-ring">
+                        <circle cx="60" cy="60" r="54" class="score-ring-bg" />
+                        <circle cx="60" cy="60" r="54" class="score-ring-fill" id="score-ring-fill" />
+                    </svg>
+                    <div class="score-text">
+                        <span class="score-percent" id="score-percent">0%</span>
+                        <span class="score-detail" id="score-detail">0/0</span>
+                    </div>
+                </div>
+                <div class="result-breakdown" id="result-breakdown">
+                    <!-- Dynamically populated -->
+                </div>
+                <div class="result-actions">
+                    <button class="action-btn primary-action" onclick="startQuiz('all')">
+                        <div class="action-icon">🎲</div>
+                        <div class="action-text">
+                            <span class="action-title">Yeni Quiz</span>
+                        </div>
+                    </button>
+                    <button class="action-btn secondary-action" onclick="reviewWrongAnswers()">
+                        <div class="action-icon">📋</div>
+                        <div class="action-text">
+                            <span class="action-title">Yanlışları Gör</span>
+                        </div>
+                    </button>
+                    <button class="action-btn" onclick="goHome()">
+                        <div class="action-icon">🏠</div>
+                        <div class="action-text">
+                            <span class="action-title">Ana Sayfa</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- REVIEW SCREEN -->
+        <section id="review-screen" class="screen">
+            <div class="review-header">
+                <button class="back-btn" onclick="goHome()">
+                    <span>←</span> Ana Sayfa
+                </button>
+                <h2 class="review-title">Yanlış Cevaplar</h2>
+            </div>
+            <div class="review-list" id="review-list">
+                <!-- Dynamically populated -->
+            </div>
+        </section>
+    </main>
+
+    <script src="questions.js"></script>
+    <script src="questions_extra.js"></script>
+    <script src="questions_batch2.js"></script>
+    <script src="questions_batch3.js"></script>
+    <script src="questions_batch4.js"></script>
+    <script src="questions_batch5.js"></script>
+    <script src="questions_batch6.js"></script>
+    <script src="questions_batch7.js"></script>
+    <script src="questions_batch8.js"></script>
+    <script src="questions_batch9.js"></script>
+    <script src="questions_meta.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
