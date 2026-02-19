@@ -76,6 +76,22 @@
                     </div>
                     <div class="action-arrow">→</div>
                 </button>
+                <button class="action-btn bookmark-action" onclick="startBookmarkedQuiz()">
+                    <div class="action-icon">⭐</div>
+                    <div class="action-text">
+                        <span class="action-title">İşaretlenenler</span>
+                        <span class="action-desc" id="bookmark-count">Yıldızladığın sorular</span>
+                    </div>
+                    <div class="action-arrow">→</div>
+                </button>
+                <button class="action-btn srs-action" onclick="startSRSQuiz()">
+                    <div class="action-icon">🧠</div>
+                    <div class="action-text">
+                        <span class="action-title">Akıllı Tekrar</span>
+                        <span class="action-desc" id="srs-due-count">Bugün tekrar edilecekler</span>
+                    </div>
+                    <div class="action-arrow">→</div>
+                </button>
             </div>
 
             <!-- Difficulty Filter -->
@@ -140,6 +156,19 @@
                 <div class="progress-details" id="progress-details">
                     <!-- Dynamically populated -->
                 </div>
+            </div>
+
+            <!-- Data Actions -->
+            <div class="data-actions">
+                <button class="data-btn" onclick="exportProgress()">
+                    <span>📤</span> Dışa Aktar
+                </button>
+                <button class="data-btn" onclick="importProgress()">
+                    <span>📥</span> İçe Aktar
+                </button>
+                <button class="data-btn danger" onclick="resetProgress()">
+                    <span>🗑️</span> Sıfırla
+                </button>
             </div>
         </section>
 

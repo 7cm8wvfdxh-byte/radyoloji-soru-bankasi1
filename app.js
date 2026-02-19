@@ -11,6 +11,8 @@ let state = {
     quizCategory: 'all',
     quizSize: 20,
     difficultyFilter: 'all',
+    isSRSMode: false,
+    questionTimes: [],
 };
 
 // Load saved progress from localStorage
@@ -66,6 +68,8 @@ function renderHome() {
     renderOverallProgress();
     updateHeaderStats();
     renderYearCounts();
+    updateBookmarkCount();
+    updateSRSDueCount();
     showScreen('home-screen');
 }
 
@@ -266,11 +270,38 @@ function renderQuestion() {
     document.getElementById('explanation-card').classList.add('hidden');
     state.answered = false;
 
+    // Bookmark button
+    const bookmarks = getBookmarks();
+    const isBookmarked = bookmarks.includes(q.id);
+    let bookmarkBtn = document.getElementById('bookmark-btn');
+    if (!bookmarkBtn) {
+        bookmarkBtn = document.createElement('button');
+        bookmarkBtn.id = 'bookmark-btn';
+        document.getElementById('question-card').appendChild(bookmarkBtn);
+    }
+    bookmarkBtn.className = `bookmark-btn${isBookmarked ? ' bookmarked' : ''}`;
+    bookmarkBtn.textContent = isBookmarked ? '⭐' : '☆';
+    bookmarkBtn.title = isBookmarked ? 'İşareti Kaldır' : 'Soruyu İşaretle';
+    bookmarkBtn.onclick = () => toggleBookmark(q.id);
+
+    // Keyboard hint
+    let kbHint = document.getElementById('keyboard-hint');
+    if (!kbHint) {
+        kbHint = document.createElement('div');
+        kbHint.id = 'keyboard-hint';
+        kbHint.className = 'keyboard-hint';
+        kbHint.innerHTML = '⌨️ <strong>A–E</strong> seç &nbsp;·&nbsp; <strong>Enter</strong> ilerle';
+        document.getElementById('options-list').after(kbHint);
+    }
+
     // Animate card
     const card = document.getElementById('question-card');
     card.style.animation = 'none';
     card.offsetHeight; // trigger reflow
     card.style.animation = 'slideUp 0.4s ease';
+
+    startQuestionTimer();
+    setupKeyboardShortcuts();
 }
 
 function selectAnswer(index) {
@@ -298,6 +329,16 @@ function selectAnswer(index) {
 
     // Save progress
     saveProgress(q.id, isCorrect, q.category);
+
+    // Track time per question
+    const timeSpent = getElapsedSeconds();
+    state.questionTimes = state.questionTimes || [];
+    state.questionTimes.push(timeSpent);
+
+    // Update SRS if in SRS mode
+    if (state.isSRSMode) {
+        updateSRSCard(q.id, isCorrect);
+    }
 
     // Update live stats
     document.getElementById('live-correct').textContent = `${state.correctCount} ✓`;
@@ -423,6 +464,23 @@ function showResults() {
         `;
     }).join('');
 
+    // Show avg time stat
+    const times = state.questionTimes || [];
+    if (times.length > 0) {
+        const avgSec = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
+        const avgStr = avgSec >= 60 ? `${Math.floor(avgSec / 60)}d ${avgSec % 60}s` : `${avgSec}s`;
+        let timeStatEl = document.getElementById('result-avg-time');
+        if (!timeStatEl) {
+            timeStatEl = document.createElement('div');
+            timeStatEl.id = 'result-avg-time';
+            timeStatEl.className = 'result-avg-time';
+            document.getElementById('result-breakdown').before(timeStatEl);
+        }
+        timeStatEl.innerHTML = `⏱️ Ortalama cevap süresi: <strong>${avgStr}</strong>`;
+    }
+
+    state.isSRSMode = false;
+    state.questionTimes = [];
     updateHeaderStats();
 }
 
@@ -545,7 +603,7 @@ function startExamTimer(seconds) {
                 state.answered = false;
             }
             state.isExamMode = false;
-            showResultScreen();
+            showResults();
         }
     }, 1000);
 }
@@ -579,6 +637,8 @@ function stopExamTimer() {
 
 function goHome() {
     stopExamTimer();
+    state.isSRSMode = false;
+    state.questionTimes = [];
     renderHome();
 }
 
@@ -589,6 +649,246 @@ window.addEventListener('popstate', (e) => {
         renderHome();
     }
 });
+
+// ===== KEYBOARD SHORTCUTS =====
+let keyboardHandler = null;
+
+function setupKeyboardShortcuts() {
+    if (keyboardHandler) {
+        document.removeEventListener('keydown', keyboardHandler);
+    }
+    keyboardHandler = (e) => {
+        if (state.currentScreen !== 'quiz-screen') return;
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+        const keyMap = {
+            '1': 0, 'a': 0, 'A': 0,
+            '2': 1, 'b': 1, 'B': 1,
+            '3': 2, 'c': 2, 'C': 2,
+            '4': 3, 'd': 3, 'D': 3,
+            '5': 4, 'e': 4, 'E': 4,
+        };
+
+        if (keyMap[e.key] !== undefined && !state.answered) {
+            e.preventDefault();
+            const optionIndex = keyMap[e.key];
+            const btn = document.getElementById(`option-${optionIndex}`);
+            if (btn && !btn.classList.contains('disabled')) {
+                selectAnswer(optionIndex);
+            }
+        } else if ((e.key === 'Enter' || e.key === ' ') && state.answered) {
+            e.preventDefault();
+            nextQuestion();
+        }
+    };
+    document.addEventListener('keydown', keyboardHandler);
+}
+
+// ===== TIME TRACKING =====
+let questionStartTime = null;
+
+function startQuestionTimer() {
+    questionStartTime = Date.now();
+}
+
+function getElapsedSeconds() {
+    if (!questionStartTime) return 0;
+    return Math.round((Date.now() - questionStartTime) / 1000);
+}
+
+// ===== BOOKMARK SYSTEM =====
+function getBookmarks() {
+    const data = loadProgress();
+    return data.bookmarks || [];
+}
+
+function toggleBookmark(questionId) {
+    const data = loadProgress();
+    data.bookmarks = data.bookmarks || [];
+    const idx = data.bookmarks.indexOf(questionId);
+    const wasBookmarked = idx >= 0;
+    if (wasBookmarked) {
+        data.bookmarks.splice(idx, 1);
+    } else {
+        data.bookmarks.push(questionId);
+    }
+    localStorage.setItem('radyoloji_progress', JSON.stringify(data));
+
+    const btn = document.getElementById('bookmark-btn');
+    if (btn) {
+        const isBookmarked = !wasBookmarked;
+        btn.textContent = isBookmarked ? '⭐' : '☆';
+        btn.className = `bookmark-btn${isBookmarked ? ' bookmarked' : ''}`;
+        btn.title = isBookmarked ? 'İşareti Kaldır' : 'Soruyu İşaretle';
+    }
+    updateBookmarkCount();
+}
+
+function updateBookmarkCount() {
+    const bookmarks = getBookmarks();
+    const el = document.getElementById('bookmark-count');
+    if (el) el.textContent = bookmarks.length > 0 ? `${bookmarks.length} işaretli soru` : 'Yıldızladığın sorular';
+}
+
+function startBookmarkedQuiz() {
+    const bookmarks = getBookmarks();
+    if (bookmarks.length === 0) {
+        alert('Henüz işaretlenmiş soru yok!\n\nSoru çözerken ☆ butonuna tıklayarak soruları işaretleyebilirsin.');
+        return;
+    }
+    const pool = QUESTIONS.filter(q => bookmarks.includes(q.id));
+    if (pool.length === 0) {
+        alert('İşaretlenmiş sorular bulunamadı.');
+        return;
+    }
+    state.quizQuestions = shuffleArray(pool).slice(0, Math.min(20, pool.length));
+    state.quizSize = state.quizQuestions.length;
+    state.currentQuestionIndex = 0;
+    state.correctCount = 0;
+    state.wrongCount = 0;
+    state.sessionWrongAnswers = [];
+    state.answered = false;
+    state.quizCategory = 'bookmarked';
+    document.getElementById('quiz-category-label').textContent = '⭐ İşaretlenenler';
+    showScreen('quiz-screen');
+    renderQuestion();
+}
+
+// ===== SPACED REPETITION (SM-2) =====
+function updateSRSCard(questionId, isCorrect) {
+    const data = loadProgress();
+    data.srs = data.srs || {};
+    const card = data.srs[questionId] || { interval: 1, easeFactor: 2.5, repetitions: 0 };
+    const quality = isCorrect ? 5 : 1;
+
+    if (quality >= 3) {
+        if (card.repetitions === 0) card.interval = 1;
+        else if (card.repetitions === 1) card.interval = 6;
+        else card.interval = Math.round(card.interval * card.easeFactor);
+        card.repetitions++;
+    } else {
+        card.interval = 1;
+        card.repetitions = 0;
+    }
+    card.easeFactor = Math.max(1.3, card.easeFactor + 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
+
+    const nextDate = new Date();
+    nextDate.setDate(nextDate.getDate() + card.interval);
+    card.nextDue = nextDate.toISOString().split('T')[0];
+    data.srs[questionId] = card;
+    localStorage.setItem('radyoloji_progress', JSON.stringify(data));
+}
+
+function getSRSDueCount() {
+    const data = loadProgress();
+    const srsData = data.srs || {};
+    const today = new Date().toISOString().split('T')[0];
+    const srsKeys = Object.keys(srsData);
+    if (srsKeys.length === 0) return 0;
+    return srsKeys.filter(id => srsData[id].nextDue <= today).length;
+}
+
+function updateSRSDueCount() {
+    const el = document.getElementById('srs-due-count');
+    if (!el) return;
+    const count = getSRSDueCount();
+    if (count > 0) {
+        el.textContent = `${count} soru bugün tekrar edilmeli`;
+        el.style.color = '#fbbf24';
+    } else {
+        el.textContent = 'Bugün tekrar edilecekler';
+        el.style.color = '';
+    }
+}
+
+function startSRSQuiz() {
+    const data = loadProgress();
+    const srsData = data.srs || {};
+    const today = new Date().toISOString().split('T')[0];
+    const srsKeys = Object.keys(srsData);
+
+    let dueQuestions;
+    if (srsKeys.length === 0) {
+        // No SRS data yet – start with a fresh batch of unseen questions
+        dueQuestions = shuffleArray(QUESTIONS).slice(0, 20);
+    } else {
+        const dueIds = srsKeys.filter(id => srsData[id].nextDue <= today);
+        dueQuestions = QUESTIONS.filter(q => dueIds.includes(q.id));
+
+        // Pad with new questions if fewer than 5 are due
+        if (dueQuestions.length < 5) {
+            const seenIds = new Set(srsKeys);
+            const newQs = shuffleArray(QUESTIONS.filter(q => !seenIds.has(q.id))).slice(0, 10 - dueQuestions.length);
+            dueQuestions = [...dueQuestions, ...newQs];
+        }
+    }
+
+    if (dueQuestions.length === 0) {
+        alert('🎉 Bugün tekrar edilecek soru yok!\nYarın tekrar kontrol et.');
+        return;
+    }
+
+    state.quizQuestions = shuffleArray(dueQuestions).slice(0, Math.min(20, dueQuestions.length));
+    state.quizSize = state.quizQuestions.length;
+    state.currentQuestionIndex = 0;
+    state.correctCount = 0;
+    state.wrongCount = 0;
+    state.sessionWrongAnswers = [];
+    state.answered = false;
+    state.quizCategory = 'srs';
+    state.isSRSMode = true;
+
+    document.getElementById('quiz-category-label').textContent = '🧠 Akıllı Tekrar';
+    showScreen('quiz-screen');
+    renderQuestion();
+}
+
+// ===== PROGRESS EXPORT / IMPORT / RESET =====
+function exportProgress() {
+    const data = loadProgress();
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `radyoloji-ilerleme-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+function importProgress() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            try {
+                const parsed = JSON.parse(ev.target.result);
+                if (typeof parsed !== 'object' || !parsed) throw new Error('Invalid');
+                localStorage.setItem('radyoloji_progress', JSON.stringify(parsed));
+                alert('✅ İlerleme başarıyla içe aktarıldı!');
+                renderHome();
+            } catch {
+                alert('❌ Geçersiz dosya formatı. Doğru bir yedek dosyası seçin.');
+            }
+        };
+        reader.readAsText(file);
+    };
+    input.click();
+}
+
+function resetProgress() {
+    if (!confirm('⚠️ Tüm ilerleme silinecek!\n\nBu işlem geri alınamaz. Devam etmek istiyor musun?')) return;
+    localStorage.removeItem('radyoloji_progress');
+    state.wrongAnswers = [];
+    alert('✅ İlerleme sıfırlandı.');
+    renderHome();
+}
 
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', () => {

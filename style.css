@@ -1318,3 +1318,140 @@ body::before {
     color: #f87171;
     animation: pulseGlow 0.8s infinite;
 }
+
+/* ===== NEW QUICK ACTION BUTTONS ===== */
+.bookmark-action {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(245, 158, 11, 0.06));
+    border-color: rgba(251, 191, 36, 0.2);
+}
+
+.bookmark-action:hover {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(245, 158, 11, 0.12));
+    border-color: rgba(251, 191, 36, 0.4);
+    box-shadow: 0 0 30px rgba(251, 191, 36, 0.12);
+}
+
+.srs-action {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.06));
+    border-color: rgba(16, 185, 129, 0.2);
+}
+
+.srs-action:hover {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(5, 150, 105, 0.12));
+    border-color: rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 30px rgba(16, 185, 129, 0.12);
+}
+
+/* ===== BOOKMARK BUTTON (on question card) ===== */
+.question-card {
+    position: relative;
+}
+
+.bookmark-btn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: var(--bg-glass);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: 18px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+    padding: 0;
+    line-height: 1;
+}
+
+.bookmark-btn:hover {
+    background: rgba(251, 191, 36, 0.12);
+    border-color: rgba(251, 191, 36, 0.4);
+    transform: scale(1.1);
+}
+
+.bookmark-btn.bookmarked {
+    background: rgba(251, 191, 36, 0.15);
+    border-color: rgba(251, 191, 36, 0.4);
+    color: #fbbf24;
+}
+
+/* ===== KEYBOARD HINT ===== */
+.keyboard-hint {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    opacity: 0.6;
+    letter-spacing: 0.3px;
+}
+
+.keyboard-hint strong {
+    color: var(--text-secondary);
+    opacity: 1;
+    background: var(--bg-glass);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 11px;
+    border: 1px solid var(--border-subtle);
+}
+
+/* ===== RESULT AVG TIME ===== */
+.result-avg-time {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+    padding: 10px 16px;
+    background: var(--bg-glass);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    display: inline-block;
+}
+
+.result-avg-time strong {
+    color: var(--text-primary);
+}
+
+/* ===== DATA ACTIONS (Export / Import / Reset) ===== */
+.data-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+    padding-top: 4px;
+}
+
+.data-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    background: var(--bg-glass);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 500;
+    transition: var(--transition);
+}
+
+.data-btn:hover {
+    background: var(--bg-glass-hover);
+    border-color: var(--border-active);
+    color: var(--text-primary);
+}
+
+.data-btn.danger {
+    border-color: rgba(239, 68, 68, 0.2);
+}
+
+.data-btn.danger:hover {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: var(--error);
+}
