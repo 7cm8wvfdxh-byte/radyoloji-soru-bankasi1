@@ -5,7 +5,7 @@ import re
 print("🚀 Starting bundle process...")
 
 # Paths
-base_dir = '/Users/tugcesonmez/.gemini/antigravity/scratch/radyoloji-soru-bankasi'
+base_dir = os.path.dirname(os.path.abspath(__file__))
 index_path = os.path.join(base_dir, 'index.html')
 css_path = os.path.join(base_dir, 'style.css')
 output_path = os.path.join(base_dir, 'radyoloji-soru-bankasi-portable.html')

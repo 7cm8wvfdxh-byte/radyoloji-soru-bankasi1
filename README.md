@@ -26,6 +26,15 @@ Bu proje tamamen **istemci taraflı (client-side)** çalışır. Herhangi bir su
 1. Bu repoyu indirin (Code -> Download ZIP).
 2. Klasör içindeki `index.html` dosyasını tarayıcınızda açın.
 
+### Portable Dosyayı Yeniden Üretme
+Portable sürümü güncel kaynaklardan yeniden oluşturmak için:
+
+```bash
+python3 build_bundle.py
+```
+
+Komut, repo kökünde `radyoloji-soru-bankasi-portable.html` dosyasını üretir.
+
 ## 📂 Proje Yapısı
 
 *   `index.html`: Ana uygulama sayfası.
