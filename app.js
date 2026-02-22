@@ -11,6 +11,7 @@ let state = {
     quizCategory: 'all',
     quizSize: 20,
     difficultyFilter: 'all',
+    isExamMode: false,
 };
 
 // Load saved progress from localStorage
@@ -89,16 +90,30 @@ function setDifficultyFilter(diff) {
 function renderModuleGrid() {
     const grid = document.getElementById('module-grid');
     const progress = loadProgress();
+    const firstAttempt = progress.firstAttempt || {};
+
     grid.innerHTML = MODULES.map(mod => {
-        const questions = QUESTIONS.filter(q => q.category === mod.id);
-        const stats = progress.moduleStats[mod.id] || { correct: 0, total: 0 };
-        const pct = questions.length > 0 ? Math.round((stats.correct / questions.length) * 100) : 0;
+        const questions = QUESTIONS.filter(q => q.category === mod.id &&
+            (state.difficultyFilter === 'all' || q.difficulty === state.difficultyFilter));
+
+        let solved = 0;
+        let correct = 0;
+        questions.forEach(q => {
+            if (q.id in firstAttempt) {
+                solved++;
+                if (firstAttempt[q.id]) correct++;
+            }
+        });
+
+        const pct = questions.length > 0 ? Math.round((correct / questions.length) * 100) : 0;
+        const solvedLabel = state.difficultyFilter === 'all' ? 'çözüldü' : 'filtrede çözüldü';
+
         return `
             <div class="module-card" onclick="startQuiz('${mod.id}')" style="--module-color: ${mod.color}">
                 <div class="module-emoji">${mod.emoji}</div>
                 <div class="module-info">
                     <div class="module-name">${mod.name}</div>
-                    <div class="module-count">${questions.length} soru · ${stats.total} çözüldü</div>
+                    <div class="module-count">${questions.length} soru · ${solved} ${solvedLabel}</div>
                     <div class="module-mini-progress">
                         <div class="module-mini-progress-fill" style="width: ${pct}%"></div>
                     </div>
@@ -247,9 +262,17 @@ function renderQuestion() {
         sourceEl.className = 'question-source-tag';
         document.getElementById('question-category-tag').after(sourceEl);
     }
-    const yearLabel = q.year ? ` · 📅 ${q.year}. Yıl` : '';
-    sourceEl.innerHTML = q.source ? '📚 ' + q.source + `<span class="year-badge">${q.year || '?'}. Yıl</span>` : '';
-    sourceEl.style.display = q.source ? 'block' : 'none';
+    sourceEl.textContent = '';
+    if (q.source) {
+        sourceEl.append(document.createTextNode(`📚 ${q.source}`));
+        const yearBadge = document.createElement('span');
+        yearBadge.className = 'year-badge';
+        yearBadge.textContent = `${q.year || '?'}. Yıl`;
+        sourceEl.append(yearBadge);
+        sourceEl.style.display = 'block';
+    } else {
+        sourceEl.style.display = 'none';
+    }
 
     const letters = ['A', 'B', 'C', 'D', 'E'];
     const optionsList = document.getElementById('options-list');
@@ -545,7 +568,7 @@ function startExamTimer(seconds) {
                 state.answered = false;
             }
             state.isExamMode = false;
-            showResultScreen();
+            showResults();
         }
     }, 1000);
 }
